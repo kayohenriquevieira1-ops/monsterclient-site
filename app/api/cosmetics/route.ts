@@ -1,19 +1,12 @@
+
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
 
-const EMPTY_COSMETICS = {
-  cape: '',
-  wings: '',
-  bandana: '',
-  halo: '',
-  horns: '',
-  ears: '',
-};
-
 export async function GET(request: Request) {
-  const username = new URL(request.url).searchParams.get('username')?.trim();
+  const username = new URL(request.url).searchParams
+    .get('username')?.trim();
 
   if (!username) {
     return NextResponse.json(
@@ -30,17 +23,16 @@ export async function GET(request: Request) {
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.error('Supabase environment variables are not configured.');
+  if (!supabaseUrl || !supabaseKey) {
     return NextResponse.json(
       { error: 'Serviço indisponível.' },
       { status: 500 }
     );
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -49,31 +41,30 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase
     .from('player_cosmetics')
-    .select('cape, wings, bandana, halo, horns, ears')
+    .select('cape, wings, bandana')
     .eq('username', username.toLowerCase())
     .maybeSingle();
 
   if (error) {
-    console.error('Cosmetics query failed:', error.message);
+    console.error('Cosmetics query failed:', error);
+
     return NextResponse.json(
-      { error: 'Falha ao buscar cosméticos.' },
+      {
+        error: 'Falha ao buscar cosméticos.',
+        details: error.message,
+        code: error.code,
+        hint: error.hint,
+      },
       { status: 500 }
     );
   }
 
-  return NextResponse.json(
-    {
-      cape: data?.cape ?? EMPTY_COSMETICS.cape,
-      wings: data?.wings ?? EMPTY_COSMETICS.wings,
-      bandana: data?.bandana ?? EMPTY_COSMETICS.bandana,
-      halo: data?.halo ?? EMPTY_COSMETICS.halo,
-      horns: data?.horns ?? EMPTY_COSMETICS.horns,
-      ears: data?.ears ?? EMPTY_COSMETICS.ears,
-    },
-    {
-      headers: {
-        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
-      },
-    }
-  );
+  return NextResponse.json({
+    cape: data?.cape ?? '',
+    wings: data?.wings ?? '',
+    bandana: data?.bandana ?? '',
+    halo: '',
+    horns: '',
+    ears: '',
+  });
 }
